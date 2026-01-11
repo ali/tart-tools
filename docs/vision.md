@@ -21,7 +21,7 @@ Give agents their own ephemeral macOS virtual machines.
 │  │ Claude Code  │───▶│  Tart VM                     │   │
 │  │              │    │                              │   │
 │  │ - Orchestrate│    │  - Full macOS                │   │
-│  │ - SSH in     │    │  - Xcode, simulators         │   │
+│  │ - tart exec  │    │  - Xcode, simulators         │   │
 │  │ - Screenshot │    │  - Break things freely       │   │
 │  │ - Tear down  │    │  - Ephemeral, disposable     │   │
 │  └──────────────┘    └──────────────────────────────┘   │
@@ -72,10 +72,9 @@ Preview      → PDF manipulation
 1. Agent receives task
 2. Clone fresh VM from registry
 3. Mount project directory into VM
-4. SSH into VM
-5. Execute work (build, test, screenshot, etc.)
-6. Copy results out
-7. Destroy VM
+4. Run commands via guest agent (tart exec)
+5. Results available via shared directories
+6. Destroy VM
 ```
 
 ### Multi-Agent Orchestration
@@ -122,33 +121,46 @@ VMs should be disposable. Clone → Use → Destroy.
 Benefits:
 - Clean state every time
 - No debugging "works on my VM" issues
-- Parallel execution trivial (just clone more)
+- Parallel runs trivial (just clone more)
 - Storage is the only constraint
 
-### 2. SSH as Primary Interface
+### 2. Guest Agent as Primary Interface
 
-All interaction via SSH, not VM console.
-
-Benefits:
-- Headless operation
-- Scriptable
-- Composable with existing tools
-- No GUI dependency for basic ops
-
-### 3. Screenshots for Visual Verification
-
-Use `screencapture` inside VM, transfer out.
+All interaction via `tart exec` (guest agent), not SSH.
 
 ```bash
-ssh admin@vm "screencapture -x /tmp/screen.png"
-scp admin@vm:/tmp/screen.png ./screenshot.png
+# Run command in VM - instant, no auth needed
+tart exec vm-name -- xcodebuild build
+
+# No SSH keys, no passwords, no network config
 ```
 
-### 4. Shared Directories for Data Exchange
+Benefits:
+- Zero authentication setup
+- Instant connection (Unix socket, not network)
+- Works immediately after VM boots
+- No SSH key management
+
+### 3. Shared Directories for Data Exchange
 
 ```bash
-tart run --dir=project:/path/to/repo vm-name
+tart run --dir=project:/path/to/repo --dir=out:/tmp/output vm-name
 # Inside VM: /Volumes/My Shared Files/project/
+# Inside VM: /Volumes/My Shared Files/out/
+```
+
+Benefits:
+- Zero-copy file access
+- Bidirectional (read project, write results)
+- No SCP/transfer overhead
+- Changes visible instantly
+
+### 4. Screenshots via Guest Agent
+
+```bash
+# Inside VM via tart exec
+tart exec vm -- screencapture -x "/Volumes/My Shared Files/out/screen.png"
+# File instantly available on host at /tmp/output/screen.png
 ```
 
 ### 5. Pre-built Images for Speed
@@ -156,7 +168,7 @@ tart run --dir=project:/path/to/repo vm-name
 Don't install Xcode every time. Use registry images:
 
 ```
-ghcr.io/cirruslabs/macos-tahoe-xcode:16.3
+ghcr.io/cirruslabs/macos-sequoia-xcode:latest
 ```
 
 Custom images via Packer for specific needs.
@@ -184,7 +196,7 @@ Custom images via Packer for specific needs.
 ### CI/CD Pipeline
 - Self-hosted runners with Tartelet
 - Ephemeral build/test environments
-- Parallel test execution
+- Parallel test runs
 - Consistent environment across local/CI
 
 ## Open Questions
@@ -198,7 +210,7 @@ Custom images via Packer for specific needs.
 ## Success Criteria
 
 1. Agent can spin up VM in < 30 seconds (clone, not create)
-2. Agent can execute arbitrary commands via SSH
+2. Agent can run arbitrary commands via guest agent
 3. Agent can capture and view screenshots
 4. Agent can share files bidirectionally with VM
 5. Agent can tear down VM cleanly
