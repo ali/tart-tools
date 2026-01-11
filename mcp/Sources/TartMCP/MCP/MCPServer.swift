@@ -32,6 +32,9 @@ final class MCPServer {
 
         // Info tools: list, get, set, ip
         registry.registerInfoTools(runner: processRunner)
+
+        // Guest agent tools: exec, screenshot, file I/O
+        registry.registerGuestAgentTools(runner: processRunner)
     }
 
     /// Run the server loop
