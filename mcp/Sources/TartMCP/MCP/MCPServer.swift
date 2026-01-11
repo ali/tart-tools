@@ -26,6 +26,12 @@ final class MCPServer {
         ) { _ in
             .success(["pong": true])
         }
+
+        // Lifecycle tools: clone, run, stop, delete
+        registry.registerLifecycleTools(runner: processRunner)
+
+        // Info tools: list, get, set, ip
+        registry.registerInfoTools(runner: processRunner)
     }
 
     /// Run the server loop
