@@ -5,11 +5,13 @@ final class MCPServer {
     let registry: ToolRegistry
     let transport: JSONRPCTransport
     let processRunner: ProcessRunner
+    let sshKeyManager: SSHKeyManager
 
     init() {
         self.registry = ToolRegistry()
         self.transport = JSONRPCTransport()
         self.processRunner = ProcessRunner()
+        self.sshKeyManager = SSHKeyManager()
 
         registerBuiltInTools()
     }
@@ -35,6 +37,9 @@ final class MCPServer {
 
         // Guest agent tools: exec, screenshot, file I/O
         registry.registerGuestAgentTools(runner: processRunner)
+
+        // SSH fallback tools: ssh, scp, tunnel
+        registry.registerSSHTools(runner: processRunner, keyManager: sshKeyManager)
     }
 
     /// Run the server loop
