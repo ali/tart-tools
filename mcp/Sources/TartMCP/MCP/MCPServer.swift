@@ -6,12 +6,16 @@ final class MCPServer {
     let transport: JSONRPCTransport
     let processRunner: ProcessRunner
     let sshKeyManager: SSHKeyManager
+    let stateStore: StateStore
+    let nameAllocator: NameAllocator
 
     init() {
         self.registry = ToolRegistry()
         self.transport = JSONRPCTransport()
         self.processRunner = ProcessRunner()
         self.sshKeyManager = SSHKeyManager()
+        self.stateStore = StateStore()
+        self.nameAllocator = NameAllocator(store: stateStore)
 
         registerBuiltInTools()
     }
@@ -40,6 +44,9 @@ final class MCPServer {
 
         // SSH fallback tools: ssh, scp, tunnel
         registry.registerSSHTools(runner: processRunner, keyManager: sshKeyManager)
+
+        // Convenience tools: workspace, cleanup
+        registry.registerConvenienceTools(runner: processRunner, store: stateStore, nameAllocator: nameAllocator)
     }
 
     /// Run the server loop
