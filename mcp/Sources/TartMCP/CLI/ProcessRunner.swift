@@ -11,7 +11,9 @@ struct ProcessResult {
 }
 
 /// Runs CLI commands with proper error handling
-final class ProcessRunner {
+/// Note: Sendable because the only stored state is the immutable environment dictionary.
+/// Process execution happens within async methods and doesn't share state between calls.
+final class ProcessRunner: Sendable {
     private let environment: [String: String]
 
     init(environment: [String: String]? = nil) {
@@ -30,65 +32,38 @@ final class ProcessRunner {
     }
 
     /// Run a command and capture output
+    /// Note: Uses synchronous process execution wrapped in a Task to avoid blocking the main thread.
+    /// Output is collected after termination to avoid Swift 6 concurrency issues with mutable captured state.
     func run(_ executable: String, arguments: [String] = [], timeout: TimeInterval = 120) async throws -> ProcessResult {
-        let start = Date()
+        // Run the blocking process work on a detached task to not block the cooperative thread pool
+        try await Task.detached { [environment] in
+            let start = Date()
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.environment = environment
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: executable)
+            process.arguments = arguments
+            process.environment = environment
 
-        let stdoutPipe = Pipe()
-        let stderrPipe = Pipe()
-        process.standardOutput = stdoutPipe
-        process.standardError = stderrPipe
+            let stdoutPipe = Pipe()
+            let stderrPipe = Pipe()
+            process.standardOutput = stdoutPipe
+            process.standardError = stderrPipe
 
-        // Run in background task to avoid blocking
-        return try await withCheckedThrowingContinuation { continuation in
-            var stdoutData = Data()
-            var stderrData = Data()
+            try process.run()
+            process.waitUntilExit()
 
-            // Collect stdout
-            stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                if !data.isEmpty {
-                    stdoutData.append(data)
-                }
-            }
+            // Read all output after process terminates (avoids concurrency issues)
+            let stdoutData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+            let stderrData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
 
-            // Collect stderr
-            stderrPipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                if !data.isEmpty {
-                    stderrData.append(data)
-                }
-            }
-
-            process.terminationHandler = { process in
-                // Stop reading
-                stdoutPipe.fileHandleForReading.readabilityHandler = nil
-                stderrPipe.fileHandleForReading.readabilityHandler = nil
-
-                // Drain remaining data
-                stdoutData.append(stdoutPipe.fileHandleForReading.readDataToEndOfFile())
-                stderrData.append(stderrPipe.fileHandleForReading.readDataToEndOfFile())
-
-                let durationMs = Int(Date().timeIntervalSince(start) * 1000)
-                let result = ProcessResult(
-                    exitCode: process.terminationStatus,
-                    stdout: String(data: stdoutData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
-                    stderr: String(data: stderrData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
-                    durationMs: durationMs
-                )
-                continuation.resume(returning: result)
-            }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-            }
-        }
+            let durationMs = Int(Date().timeIntervalSince(start) * 1000)
+            return ProcessResult(
+                exitCode: process.terminationStatus,
+                stdout: String(data: stdoutData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                stderr: String(data: stderrData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                durationMs: durationMs
+            )
+        }.value
     }
 
     /// Run tart CLI command

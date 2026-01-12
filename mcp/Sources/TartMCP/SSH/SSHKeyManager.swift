@@ -1,7 +1,9 @@
 import Foundation
 
 /// Manages SSH keys for VM access
-final class SSHKeyManager {
+/// Note: Sendable because the only stored state is the immutable keysDirectory URL.
+/// File operations are inherently process-safe via the filesystem.
+final class SSHKeyManager: Sendable {
     private let keysDirectory: URL
 
     /// Default SSH keys directory

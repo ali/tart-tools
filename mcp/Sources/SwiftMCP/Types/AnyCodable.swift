@@ -1,8 +1,10 @@
 import Foundation
 
 /// Type-erased Codable wrapper for dynamic JSON
-/// Note: Not Sendable because Any can hold non-Sendable types
-public struct AnyCodable: Codable {
+/// Note: Marked @unchecked Sendable because in practice we only store JSON-compatible types
+/// (Bool, Int, Double, String, Array, Dictionary, NSNull) which are all Sendable.
+/// The decoder only produces these types, and the encoder validates against them.
+public struct AnyCodable: Codable, @unchecked Sendable {
     public let value: Any
 
     public init(_ value: Any) {

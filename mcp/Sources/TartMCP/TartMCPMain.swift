@@ -5,8 +5,10 @@ import Darwin
 /// Entry point for tart-mcp server
 @main
 struct TartMCPMain {
-    /// Signal sources must be retained to stay active
-    private static var signalSources: [DispatchSourceSignal] = []
+    /// Signal sources must be retained to stay active.
+    /// Note: nonisolated(unsafe) is acceptable because this is only written once during
+    /// synchronous setup before any async code runs, and only read to retain references.
+    private nonisolated(unsafe) static var signalSources: [DispatchSourceSignal] = []
 
     static func main() async {
         // Set up signal handling for graceful shutdown

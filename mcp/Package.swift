@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 import PackageDescription
 
 let package = Package(
@@ -14,24 +14,28 @@ let package = Package(
         // Generic MCP server library
         .target(
             name: "SwiftMCP",
-            path: "Sources/SwiftMCP"
+            path: "Sources/SwiftMCP",
+            swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // Tart-specific MCP server executable
         .executableTarget(
             name: "TartMCP",
             dependencies: ["SwiftMCP"],
-            path: "Sources/TartMCP"
+            path: "Sources/TartMCP",
+            swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // Tests
         .testTarget(
             name: "SwiftMCPTests",
             dependencies: ["SwiftMCP"],
-            path: "Tests/SwiftMCPTests"
+            path: "Tests/SwiftMCPTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
             name: "TartMCPTests",
             dependencies: ["TartMCP"],
-            path: "Tests/TartMCPTests"
+            path: "Tests/TartMCPTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
         )
     ]
 )

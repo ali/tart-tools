@@ -36,7 +36,7 @@ public enum RequestID: Codable, Hashable, Sendable {
 }
 
 /// JSON-RPC 2.0 request (id is optional for notifications)
-public struct JSONRPCRequest: Decodable {
+public struct JSONRPCRequest: Decodable, Sendable {
     public let jsonrpc: String
     public let id: RequestID?
     public let method: String
@@ -60,7 +60,7 @@ public struct JSONRPCResponse: Encodable {
 }
 
 /// JSON-RPC 2.0 error
-public struct JSONRPCError: Encodable {
+public struct JSONRPCError: Encodable, Sendable {
     public let code: Int
     public let message: String
     public let data: AnyCodable?

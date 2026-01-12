@@ -1,7 +1,9 @@
 import Foundation
 
 /// File-based state store with locking
-final class StateStore {
+/// Note: Marked @unchecked Sendable because thread safety is guaranteed by flock-based file locking.
+/// All operations that access state go through withLock() which acquires an exclusive lock.
+final class StateStore: @unchecked Sendable {
     private let stateFilePath: URL
     private let lockFilePath: URL
     private let encoder: JSONEncoder

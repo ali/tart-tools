@@ -44,7 +44,7 @@ public struct MCPError: Codable, Sendable {
 }
 
 /// Definition of an MCP tool
-public struct ToolDefinition: Encodable {
+public struct ToolDefinition: Encodable, Sendable {
     public let name: String
     public let description: String
     public let inputSchema: InputSchema
@@ -55,7 +55,7 @@ public struct ToolDefinition: Encodable {
         self.inputSchema = inputSchema
     }
 
-    public struct InputSchema: Encodable {
+    public struct InputSchema: Encodable, Sendable {
         public let type: String = "object"
         public let properties: [String: PropertySchema]
         public let required: [String]
@@ -70,7 +70,7 @@ public struct ToolDefinition: Encodable {
         }
     }
 
-    public struct PropertySchema: Encodable {
+    public struct PropertySchema: Encodable, Sendable {
         public let type: String
         public let description: String
         public let `enum`: [String]?
@@ -86,16 +86,19 @@ public struct ToolDefinition: Encodable {
 }
 
 /// Result type for tool execution
-public enum ToolResult {
+/// Note: Marked @unchecked Sendable because while `any Encodable` isn't inherently Sendable,
+/// in practice all tool handlers return Sendable types (structs with Codable properties).
+/// The existential is needed for ergonomic handler return types.
+public enum ToolResult: @unchecked Sendable {
     case success(any Encodable)
     case failure(MCPError)
 
     public var response: MCPResponse<AnyCodable> {
         switch self {
-        case .success(let data):
-            return MCPResponse(ok: true, data: AnyCodable(data), error: nil)
-        case .failure(let error):
-            return MCPResponse(ok: false, data: nil, error: error)
+            case .success(let data):
+                return MCPResponse(ok: true, data: AnyCodable(data), error: nil)
+            case .failure(let error):
+                return MCPResponse(ok: false, data: nil, error: error)
         }
     }
 }

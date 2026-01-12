@@ -1,7 +1,8 @@
 import Foundation
 
 /// Cleans up expired VMs based on TTL
-final class TTLReaper {
+/// Actor-based to safely manage mutable state (isRunning, task) across concurrent calls.
+actor TTLReaper {
     private let store: StateStore
     private let runner: ProcessRunner
     private var isRunning = false
@@ -18,11 +19,16 @@ final class TTLReaper {
         isRunning = true
 
         task = Task { [weak self] in
-            while self?.isRunning == true {
+            while await self?.checkRunning() == true {
                 await self?.reap()
-                try? await Task.sleep(nanoseconds: UInt64(intervalSeconds) * 1_000_000_000)
+                try? await Task.sleep(for: .seconds(intervalSeconds))
             }
         }
+    }
+
+    /// Check if the reaper is still running (actor-isolated helper)
+    private func checkRunning() -> Bool {
+        isRunning
     }
 
     /// Stop the reaper
@@ -77,7 +83,7 @@ final class TTLReaper {
     }
 
     /// Get all expired VMs without cleaning them
-    func getExpired() throws -> [VMRecord] {
+    nonisolated func getExpired() throws -> [VMRecord] {
         try store.getExpired()
     }
 }

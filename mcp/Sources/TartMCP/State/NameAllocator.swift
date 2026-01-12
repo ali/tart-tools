@@ -1,7 +1,9 @@
 import Foundation
 
 /// Allocates unique VM names with prefixes
-final class NameAllocator {
+/// Note: Sendable because all stored properties are immutable and Sendable.
+/// Thread safety is delegated to StateStore which uses file locking.
+final class NameAllocator: Sendable {
     private let store: StateStore
     private let prefix: String
 
