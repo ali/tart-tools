@@ -112,38 +112,56 @@ tart-tools/
 ## Swift Development (mcp/)
 
 ### Version & Toolchain
-- Swift 5.10+ (targeting Swift 6 concurrency)
+- **Swift 6.0** with strict concurrency enabled
 - macOS 14+ deployment target
 - Build: `swift build` / `swift test`
+
+### Quality Gates
+Before committing, run:
+```bash
+cd mcp
+swift build           # Must pass
+swift test            # 41 tests must pass
+swiftlint             # Check style (optional)
+swiftformat .         # Auto-format (optional)
+```
 
 ### Architecture
 ```
 mcp/Sources/
-├── SwiftMCP/           # Generic MCP library
+├── SwiftMCP/           # Generic MCP library (reusable)
 │   ├── Types/          # AnyCodable, JSONRPC, MCPTypes
 │   ├── Transport/      # StdioTransport (JSON-RPC over stdio)
-│   └── Server/         # MCPServer, ToolRegistry
+│   └── Server/         # MCPServer, ToolRegistry (actor)
 └── TartMCP/            # Tart-specific
     ├── Tools/          # VM lifecycle, guest agent, SSH, convenience
     ├── CLI/            # ProcessRunner, ErrorMapper
     ├── SSH/            # Key management
-    └── State/          # StateStore, NameAllocator
+    └── State/          # StateStore, NameAllocator, TTLReaper
 ```
 
-### Concurrency Rules
-- Prefer actors over NSLock for shared mutable state
-- Avoid `@unchecked Sendable` - audit and document when required
-- Use `Task.sleep(for:)` not nanosecond variants
-- Mark main-thread-bound code with `@MainActor` if needed
+### Swift 6 Concurrency Model
+- **ToolRegistry**: Actor-based for thread-safe tool registration
+- **StateStore**: `@unchecked Sendable` with flock-based file locking
+- **ProcessRunner**: Sendable (immutable after init, uses Task.detached)
+- **NameAllocator, SSHKeyManager**: Sendable (immutable after init)
+- **TTLReaper**: Actor for mutable state (isRunning, task)
+
+### `@unchecked Sendable` Justifications
+When using `@unchecked Sendable`, document why it's safe:
+- `StateStore`: File locking via flock() provides mutual exclusion
+- `AnyCodable`: Only stores JSON-compatible types (Bool, Int, Double, String, Array, Dict)
+- `ToolResult`: Associated `any Encodable` is always Sendable in practice
 
 ### Code Safety
 - No force unwraps (`!`) - use `guard let` or `if let`
 - No force try (`try!`) except tests with known-good data
 - Prefer throwing over optionals for recoverable errors
 
-### Modern APIs (Swift 5.9+)
+### Modern APIs (Swift 6)
 - String: `.replacing()` over `replacingOccurrences(of:)`
 - URL: `.appending(path:)` over `appendingPathComponent()`
+- Task: `Task.sleep(for: .seconds(n))` over nanosecond variants
 - Access: Use `package` for inter-target sharing (not public)
 
 ### CLI Entry Point
@@ -161,6 +179,14 @@ mcp/Sources/
 - One test target per source target (SwiftMCPTests, TartMCPTests)
 - Mirror directory structure
 - Use Swift Testing `@Suite` and `.tags()` for organization
+- Note: Tart VM tests can't run in CI (no nested virtualization)
+
+## CI/CD
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR:
+- Builds with Swift 6 on macOS 14 ARM64 runner
+- Runs all 41 tests
+- SwiftPM dependency caching for fast builds
 
 ## Open Questions
 

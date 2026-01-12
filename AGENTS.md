@@ -6,114 +6,153 @@ This project enables AI agents to have their own isolated macOS virtual machines
 
 ## Current Status
 
-**Phase: Design & Documentation**
+**Phase: MCP Server Implemented**
 
-We're designing:
-1. An MCP server that wraps Tart CLI commands
-2. Skills for common VM workflows
-3. Integration patterns with existing tools (xcodebuild MCP, etc.)
+The MCP server is fully functional with 22 tools and 41 passing tests.
+
+- `mcp/` - Swift-based MCP server
+  - SwiftMCP: Generic MCP protocol library (JSON-RPC 2.0, tool registry)
+  - TartMCP: Tart-specific tools (VM lifecycle, guest agent, SSH fallback)
+  - Swift 6 with strict concurrency checking enabled
 
 ## Key Concepts
 
 ### Tart Basics
 ```bash
 tart clone <image> <name>     # Clone VM from registry
-tart run <name>               # Start VM (GUI window)
 tart run <name> --no-graphics # Start headless
-tart ip <name>                # Get VM IP for SSH
+tart run <name> --dir=x:/path # With shared directory
+tart exec <name> -- <cmd>     # Run command via guest agent
 tart stop <name>              # Stop VM
 tart delete <name>            # Remove VM
 tart set <name> --cpu/--memory/--display  # Configure VM
 ```
 
-### Pre-built Images
+### Pre-built Images (with guest agent)
 ```
-ghcr.io/cirruslabs/macos-tahoe-base:latest      # Base Tahoe
-ghcr.io/cirruslabs/macos-tahoe-xcode:16.3       # With Xcode
-ghcr.io/cirruslabs/macos-sequoia-xcode:16.3     # Sequoia + Xcode
+ghcr.io/cirruslabs/macos-sequoia-base:latest    # Base Sequoia
+ghcr.io/cirruslabs/macos-sequoia-xcode:latest   # With Xcode
 ```
 
 ### VM Access
-- Default credentials: `admin` / `admin`
-- SSH: `ssh admin@$(tart ip <vm-name>)`
-- Shared directories: `tart run --dir=name:/host/path <vm>` → `/Volumes/My Shared Files/name`
+- **Commands**: `tart exec <vm-name> -- <command>` (primary - uses guest agent)
+- **SSH**: Available as fallback when guest agent isn't suitable
+- **Files**: Shared directories via `--dir=name:/host/path`
+- **Inside VM**: `/Volumes/My Shared Files/name/`
 
 ## Design Principles
 
 1. **Ephemeral by default** - VMs are disposable, clone fresh for each task
 2. **Headless-first** - Design for `--no-graphics`, GUI is optional
-3. **SSH as primary interface** - All work happens via SSH into the VM
-4. **Screenshot for visual verification** - Use `screencapture` inside VM
-5. **Compose with existing MCPs** - xcodebuild MCP could work inside the VM too
+3. **Guest agent primary** - Use `tart exec`, not SSH (instant, no auth needed)
+4. **Shared dirs for files** - Zero-copy bidirectional file access
+5. **Screenshot for visual** - Use `screencapture` inside VM, output to shared dir
 
-## File Structure
+## Architecture
 
+### MCP Server Structure
 ```
-tart-tools/
-├── README.md           # Project overview
-├── CLAUDE.md           # This file
-├── docs/
-│   ├── vision.md       # Why this exists, big picture
-│   ├── mcp-spec.md     # MCP server tool definitions
-│   ├── workflows.md    # How agents use this
-│   ├── skills.md       # Skill definitions
-│   └── setup.md        # Getting Tart running
-├── skills/             # Claude Code skills
-├── mcp/                # MCP server implementation
-└── session.log         # Chat history that led here
+mcp/
+├── Package.swift           # Swift 6, macOS 14+
+├── Sources/
+│   ├── SwiftMCP/           # Generic MCP library (reusable)
+│   │   ├── Types/          # AnyCodable, JSONRPC, MCPTypes
+│   │   ├── Transport/      # StdioTransport (JSON-RPC over stdio)
+│   │   └── Server/         # MCPServer, ToolRegistry (actor)
+│   └── TartMCP/            # Tart-specific server
+│       ├── Tools/          # 5 tool categories (22 tools total)
+│       ├── CLI/            # ProcessRunner, ErrorMapper
+│       ├── SSH/            # Key management (fallback)
+│       └── State/          # StateStore, NameAllocator, TTLReaper
+├── Tests/
+│   ├── SwiftMCPTests/      # Protocol tests
+│   └── TartMCPTests/       # Tool and integration tests
+├── .swiftlint.yml          # Lint config
+└── .swiftformat            # Format config
 ```
 
-## Development Guidelines
+### Tool Categories
+- **Lifecycle** (4): clone, run, stop, delete
+- **Info** (4): list, get, set, ip
+- **Guest Agent** (6): wait_ready, exec, exec_script, screenshot, read_file, write_file
+- **SSH Fallback** (5): ssh, ssh_setup, scp_upload, scp_download, ssh_tunnel
+- **Convenience** (2): workspace (all-in-one setup), cleanup
 
-### When Building the MCP Server
-- TypeScript or Swift (your choice based on what fits ecosystem)
-- Follow MCP protocol spec exactly
-- Each tool should be atomic and composable
-- Return structured JSON, not just strings
-- Handle VM lifecycle gracefully (cleanup on errors)
+## Swift Development
 
-### When Writing Skills
-- Skills should be high-level workflows, not raw Tart commands
-- Assume the MCP server exists and use its tools
-- Include setup/teardown in the skill flow
-- Document when to use each skill
+### Version & Toolchain
+- Swift 6.0 with strict concurrency
+- macOS 14+ deployment target
+- Run: `swift build` / `swift test`
+
+### Concurrency Model
+- **ToolRegistry**: Actor-based for thread-safe tool registration
+- **StateStore**: `@unchecked Sendable` with file locking (flock)
+- **ProcessRunner**: Sendable (immutable after init)
+- **TTLReaper**: Actor for mutable state management
+
+### Code Style
+```bash
+# Lint
+cd mcp && swiftlint
+
+# Format
+cd mcp && swiftformat .
+```
+
+### Adding New Tools
+1. Create in `Sources/TartMCP/Tools/`
+2. Register via `server.registry.register*Tools()`
+3. Use `TartError` for domain errors
+4. Add tests in `Tests/TartMCPTests/`
+
+## CI/CD
+
+GitHub Actions runs on every push/PR:
+- Build with Swift 6
+- Run all 41 tests
+- SwiftPM caching for fast builds
+
+Note: Tart VMs cannot run in CI (no nested virtualization). Tests must be unit tests or mock ProcessRunner.
+
+## Documentation
+
+- `docs/mcp-spec.md` - MCP server tool definitions
+- `docs/workflows.md` - Agent usage patterns
+- `docs/skills.md` - Skill definitions
+- `docs/vision.md` - Design rationale
 
 ## Open Questions
 
-1. **MCP location**: Should this be a standalone MCP server, or part of xcodebuild MCP?
-2. **Session persistence**: Should VMs persist across Claude sessions, or always ephemeral?
-3. **Multi-agent**: How do multiple agents share/coordinate VM resources?
-4. **Image management**: How to handle custom images, Packer integration?
-5. **Resource limits**: How to prevent runaway VM resource consumption?
+1. **Resource limits**: How to prevent runaway VM resource consumption?
+2. **Multi-agent**: How do multiple agents share/coordinate VM resources?
+3. **Image management**: How to handle custom images, Packer integration?
+4. **Session persistence**: When should VMs survive across sessions?
 
 ## Related Projects
 
 - `xcodebuild-mcp` - Xcode build/test automation (could run inside Tart VMs)
 - `apple-docs-mcp` - Apple documentation lookup
+- [Tart Guest Agent](https://github.com/cirruslabs/tart-guest-agent) - Enables `tart exec`
 - Tartelet - GitHub Actions + Tart integration
 
-## Landing the Plane (Session Completion)
+## Session Completion Protocol
 
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
+When ending a work session, complete ALL steps:
 
-**MANDATORY WORKFLOW:**
-
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
+1. **Run quality gates** (if code changed):
    ```bash
-   git pull --rebase
-   bd sync
-   git push
-   git status  # MUST show "up to date with origin"
+   cd mcp && swift build && swift test
+   cd mcp && swiftlint  # optional
    ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
 
-**CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- If push fails, resolve and retry until it succeeds
+2. **Commit and push**:
+   ```bash
+   git add -A
+   git commit -m "..."
+   git push
+   ```
+
+3. **Verify**: `git status` shows "up to date with origin"
+
+**Critical**: Work is NOT complete until `git push` succeeds.
