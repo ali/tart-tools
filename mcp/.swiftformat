@@ -1,0 +1,46 @@
+# SwiftFormat configuration for TartMCP
+
+# Swift version
+--swiftversion 6.0
+
+# Indentation
+--indent 4
+--indentcase false
+--ifdef no-indent
+
+# Braces
+--allman false
+
+# Wrapping
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--closingparen same-line
+
+# Spacing
+--nospaceoperators ..<, ...
+--operatorfunc spaced
+
+# Imports
+--importgrouping testable-last
+
+# Self
+--self remove
+--selfrequired
+
+# Misc
+--stripunusedargs closure-only
+--maxwidth 120
+--emptybraces no-space
+--someany false
+
+# Don't add trailing commas (matches SwiftLint config)
+--commas inline
+
+# Exclude
+--exclude .build,.swiftpm
+
+# Rules to disable
+--disable blankLinesAtEndOfScope
+--disable blankLinesAtStartOfScope
+--disable consecutiveBlankLines

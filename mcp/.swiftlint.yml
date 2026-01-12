@@ -1,0 +1,52 @@
+# SwiftLint configuration for TartMCP
+# Focus on high-value rules, disable noisy ones
+
+# Paths to ignore
+excluded:
+  - .build
+  - .swiftpm
+
+# Disable rules that conflict with project style or are too noisy
+disabled_rules:
+  - line_length  # We use wide monitors, enforce via code review
+  - trailing_comma  # Stylistic preference - we don't require trailing commas
+  - identifier_name  # Too strict for short variable names (vm, id, ok)
+  - type_name  # Conflicts with Swift conventions (e.g., ID)
+  - opening_brace  # SwiftFormat handles this better
+  - vertical_whitespace_opening_braces  # SwiftFormat handles this
+  - vertical_whitespace_closing_braces  # SwiftFormat handles this
+
+# Opt-in to additional helpful rules
+opt_in_rules:
+  - empty_count  # Prefer isEmpty over count == 0
+  - empty_string  # Prefer isEmpty over == ""
+  - fatal_error_message  # Require message with fatalError
+  - force_unwrapping  # Warn on force unwraps (not error)
+  - implicitly_unwrapped_optional  # Warn on IUOs outside IBOutlets
+  - first_where  # Prefer first(where:) over filter().first
+  - last_where  # Prefer last(where:) over filter().last
+  - redundant_nil_coalescing  # Warn on ?? nil
+  - toggle_bool  # Prefer toggle() over = !bool
+  - closure_spacing  # Enforce spacing in closures
+  - overridden_super_call  # Ensure super calls in overrides
+  - contains_over_first_not_nil  # Prefer contains over first != nil
+  - legacy_random  # Prefer modern random APIs
+
+# Rule configurations
+force_cast: warning  # Warn, don't error - sometimes needed
+force_try: warning  # Warn, don't error - tests may need this
+cyclomatic_complexity:
+  ignores_case_statements: true  # Switch statements are fine
+function_body_length:
+  warning: 60  # Warn at 60 lines, reasonable for tool handlers
+  error: 150   # Error at 150 lines
+file_length:
+  warning: 500
+  error: 1000
+type_body_length:
+  warning: 400
+  error: 800
+large_tuple:
+  warning: 4
+nesting:
+  type_level: 2  # Allow nested types (InputSchema inside ToolDefinition)
