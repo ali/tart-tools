@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "tart-mcp": {
+      "type": "stdio",
+      "command": "./mcp/.build/arm64-apple-macosx/debug/tart-mcp",
+      "cwd": "/Users/ali/Developer/tart-tools"
+    }
+  }
+}
