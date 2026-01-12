@@ -1,4 +1,5 @@
 import Foundation
+import SwiftMCP
 
 /// Guest agent tools for executing commands inside VMs
 extension ToolRegistry {
@@ -30,7 +31,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let timeout = params?["timeout"]?.int() ?? 120
@@ -76,7 +77,7 @@ extension ToolRegistry {
             guard let name = params?["name"]?.string(),
                   let cmdArray = params?["command"]?.array() as? [String],
                   !cmdArray.isEmpty else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let timeout = params?["timeout"]?.int() ?? 120
@@ -124,7 +125,7 @@ extension ToolRegistry {
         ) { [runner] params in
             guard let name = params?["name"]?.string(),
                   let script = params?["script"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let shell = params?["shell"]?.string() ?? "/bin/bash"
@@ -172,7 +173,7 @@ extension ToolRegistry {
         ) { [runner] params in
             guard let name = params?["name"]?.string(),
                   let outputDir = params?["outputDir"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let filename = params?["filename"]?.string() ?? "screenshot.png"
@@ -219,7 +220,7 @@ extension ToolRegistry {
         ) { [runner] params in
             guard let name = params?["name"]?.string(),
                   let vmPath = params?["vmPath"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let maxSize = params?["maxSize"]?.int() ?? 1048576
@@ -264,7 +265,7 @@ extension ToolRegistry {
             guard let name = params?["name"]?.string(),
                   let vmPath = params?["vmPath"]?.string(),
                   let content = params?["content"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let mode = params?["mode"]?.string() ?? "0644"

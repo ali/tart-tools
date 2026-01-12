@@ -1,4 +1,5 @@
 import Foundation
+import SwiftMCP
 
 /// High-level convenience tools for common workflows
 extension ToolRegistry {
@@ -32,7 +33,7 @@ extension ToolRegistry {
             )
         ) { [runner, store, nameAllocator] params in
             guard let image = params?["image"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let cpu = params?["cpu"]?.int() ?? 4
@@ -179,7 +180,7 @@ extension ToolRegistry {
             )
         ) { [runner, store] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let force = params?["force"]?.bool() ?? false

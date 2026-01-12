@@ -1,4 +1,5 @@
 import Foundation
+import SwiftMCP
 
 /// Info tools for querying VM state: list, get, set, ip
 extension ToolRegistry {
@@ -64,7 +65,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let result = try await runner.runTart(["get", name])
@@ -107,7 +108,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             var args = ["set", name]
@@ -159,7 +160,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             var args = ["ip", name]

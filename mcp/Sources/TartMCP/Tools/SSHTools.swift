@@ -1,4 +1,5 @@
 import Foundation
+import SwiftMCP
 
 /// SSH fallback tools for VMs without guest agent
 extension ToolRegistry {
@@ -29,7 +30,7 @@ extension ToolRegistry {
             )
         ) { [runner, keyManager] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let user = params?["user"]?.string() ?? "admin"
@@ -93,7 +94,7 @@ extension ToolRegistry {
         ) { [runner, keyManager] params in
             guard let name = params?["name"]?.string(),
                   let command = params?["command"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let user = params?["user"]?.string() ?? "admin"
@@ -148,7 +149,7 @@ extension ToolRegistry {
             guard let name = params?["name"]?.string(),
                   let localPath = params?["localPath"]?.string(),
                   let remotePath = params?["remotePath"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let user = params?["user"]?.string() ?? "admin"
@@ -207,7 +208,7 @@ extension ToolRegistry {
             guard let name = params?["name"]?.string(),
                   let remotePath = params?["remotePath"]?.string(),
                   let localPath = params?["localPath"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let user = params?["user"]?.string() ?? "admin"
@@ -266,7 +267,7 @@ extension ToolRegistry {
             guard let name = params?["name"]?.string(),
                   let localPort = params?["localPort"]?.int(),
                   let remotePort = params?["remotePort"]?.int() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let remoteHost = params?["remoteHost"]?.string() ?? "localhost"

@@ -1,4 +1,5 @@
 import XCTest
+import SwiftMCP
 @testable import TartMCP
 
 final class ToolRegistryTests: XCTestCase {
@@ -10,9 +11,9 @@ final class ToolRegistryTests: XCTestCase {
             ToolDefinition(
                 name: "test_tool",
                 description: "A test tool",
-                inputSchema: .init(
+                inputSchema: ToolDefinition.InputSchema(
                     properties: [
-                        "name": .init(type: "string", description: "A name parameter")
+                        "name": ToolDefinition.PropertySchema(type: "string", description: "A name parameter")
                     ],
                     required: ["name"]
                 )
@@ -34,9 +35,9 @@ final class ToolRegistryTests: XCTestCase {
             ToolDefinition(
                 name: "echo",
                 description: "Echo back the message",
-                inputSchema: .init(
+                inputSchema: ToolDefinition.InputSchema(
                     properties: [
-                        "message": .init(type: "string", description: "The message to echo")
+                        "message": ToolDefinition.PropertySchema(type: "string", description: "The message to echo")
                     ],
                     required: ["message"]
                 )
@@ -79,7 +80,7 @@ final class ToolRegistryTests: XCTestCase {
             ToolDefinition(
                 name: "exists",
                 description: "Test tool",
-                inputSchema: .init(properties: [:], required: [])
+                inputSchema: .empty
             )
         ) { _ in .success(true) }
 

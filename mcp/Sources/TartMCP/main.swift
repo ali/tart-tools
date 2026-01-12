@@ -1,10 +1,12 @@
 import Foundation
+import SwiftMCP
 
-let server = MCPServer()
+// Create fully configured TartMCP server
+let tartServer = TartMCPServer()
 
 // Use Task for async entry point
 Task {
-    await server.run()
+    await tartServer.run()
 }
 
 // Keep the run loop alive

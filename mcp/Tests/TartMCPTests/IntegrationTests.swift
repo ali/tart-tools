@@ -1,4 +1,5 @@
 import XCTest
+import SwiftMCP
 @testable import TartMCP
 
 /// Integration tests for the MCP server
@@ -7,8 +8,8 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Tool Registration
 
     func testAllToolsRegistered() {
-        let server = MCPServer()
-        let tools = server.registry.listTools()
+        let tartServer = TartMCPServer()
+        let tools = tartServer.server.registry.listTools()
 
         // Verify expected tool count (22 as of this implementation)
         XCTAssertGreaterThanOrEqual(tools.count, 22, "Expected at least 22 tools registered")
@@ -52,8 +53,8 @@ final class IntegrationTests: XCTestCase {
     }
 
     func testToolDefinitionsHaveDescriptions() {
-        let server = MCPServer()
-        let tools = server.registry.listTools()
+        let tartServer = TartMCPServer()
+        let tools = tartServer.server.registry.listTools()
 
         for tool in tools {
             XCTAssertFalse(tool.description.isEmpty, "Tool \(tool.name) should have a description")
@@ -61,8 +62,8 @@ final class IntegrationTests: XCTestCase {
     }
 
     func testToolDefinitionsHaveValidInputSchemas() {
-        let server = MCPServer()
-        let tools = server.registry.listTools()
+        let tartServer = TartMCPServer()
+        let tools = tartServer.server.registry.listTools()
 
         for tool in tools {
             XCTAssertEqual(tool.inputSchema.type, "object", "Tool \(tool.name) should have object input schema")
@@ -72,9 +73,9 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Ping Tool
 
     func testPingToolReturnsSuccess() async throws {
-        let server = MCPServer()
+        let tartServer = TartMCPServer()
 
-        let result = try await server.registry.dispatch("ping", params: nil)
+        let result = try await tartServer.server.registry.dispatch("ping", params: nil)
 
         if case .success = result {
             // Success
@@ -86,9 +87,9 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Method Not Found
 
     func testUnknownMethodReturnsError() async throws {
-        let server = MCPServer()
+        let tartServer = TartMCPServer()
 
-        let result = try await server.registry.dispatch("nonexistent_method", params: nil)
+        let result = try await tartServer.server.registry.dispatch("nonexistent_method", params: nil)
 
         if case .failure(let error) = result {
             XCTAssertEqual(error.code, "METHOD_NOT_FOUND")
@@ -100,10 +101,10 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Parameter Validation
 
     func testCloneRequiresParameters() async throws {
-        let server = MCPServer()
+        let tartServer = TartMCPServer()
 
         // Missing both source and name
-        let result1 = try await server.registry.dispatch("tart_clone", params: nil)
+        let result1 = try await tartServer.server.registry.dispatch("tart_clone", params: nil)
         if case .failure(let error) = result1 {
             XCTAssertEqual(error.code, "INVALID_PARAMETER")
         } else {
@@ -111,7 +112,7 @@ final class IntegrationTests: XCTestCase {
         }
 
         // Missing name
-        let result2 = try await server.registry.dispatch("tart_clone", params: ["source": AnyCodable("test")])
+        let result2 = try await tartServer.server.registry.dispatch("tart_clone", params: ["source": AnyCodable("test")])
         if case .failure(let error) = result2 {
             XCTAssertEqual(error.code, "INVALID_PARAMETER")
         } else {
@@ -120,10 +121,10 @@ final class IntegrationTests: XCTestCase {
     }
 
     func testExecRequiresParameters() async throws {
-        let server = MCPServer()
+        let tartServer = TartMCPServer()
 
         // Missing command
-        let result = try await server.registry.dispatch("tart_exec", params: ["name": AnyCodable("test")])
+        let result = try await tartServer.server.registry.dispatch("tart_exec", params: ["name": AnyCodable("test")])
         if case .failure(let error) = result {
             XCTAssertEqual(error.code, "INVALID_PARAMETER")
         } else {

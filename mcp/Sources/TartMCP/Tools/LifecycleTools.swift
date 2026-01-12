@@ -1,4 +1,5 @@
 import Foundation
+import SwiftMCP
 
 /// Lifecycle tools for VM management: clone, run, stop, delete
 extension ToolRegistry {
@@ -29,7 +30,7 @@ extension ToolRegistry {
         ) { [runner] params in
             guard let source = params?["source"]?.string(),
                   let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let result = try await runner.runTart(["clone", source, name])
@@ -61,7 +62,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             var args = ["run", name]
@@ -118,7 +119,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             var args = ["stop", name]
@@ -153,7 +154,7 @@ extension ToolRegistry {
             )
         ) { [runner] params in
             guard let name = params?["name"]?.string() else {
-                return .failure(.invalidParameter)
+                return .failure(MCPError.invalidParameter)
             }
 
             let result = try await runner.runTart(["delete", name])

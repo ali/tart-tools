@@ -1,4 +1,5 @@
 import XCTest
+import SwiftMCP
 @testable import TartMCP
 
 final class ResponseTests: XCTestCase {
@@ -10,7 +11,7 @@ final class ResponseTests: XCTestCase {
     }
 
     func testMCPResponseFailure() throws {
-        let response = MCPResponse<String>.failure(.vmNotFound)
+        let response = MCPResponse<String>.failure(TartError.vmNotFound.mcpError)
         XCTAssertFalse(response.ok)
         XCTAssertNil(response.data)
         XCTAssertNotNil(response.error)

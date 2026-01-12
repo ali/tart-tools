@@ -1,9 +1,9 @@
 import Foundation
 
-/// Maps CLI errors to MCP error codes
+/// Maps CLI errors to Tart error codes
 struct ErrorMapper {
-    /// Map a ProcessResult to an MCPError if it failed
-    static func mapError(_ result: ProcessResult) -> MCPError? {
+    /// Map a ProcessResult to a TartError if it failed
+    static func mapError(_ result: ProcessResult) -> TartError? {
         guard !result.succeeded else { return nil }
 
         let stderr = result.stderr.lowercased()
@@ -43,9 +43,7 @@ struct ErrorMapper {
         }
 
         // Generic command failure
-        return MCPError.custom(
-            code: "COMMAND_FAILED",
-            message: result.stderr.isEmpty ? "Command failed with exit code \(result.exitCode)" : result.stderr
-        )
+        let message = result.stderr.isEmpty ? "Command failed with exit code \(result.exitCode)" : result.stderr
+        return .commandFailed(message)
     }
 }
