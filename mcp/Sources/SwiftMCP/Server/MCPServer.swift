@@ -1,6 +1,10 @@
 import Foundation
 
 /// MCP Server that handles JSON-RPC over stdio
+/// Note: Marked @unchecked Sendable because:
+/// - All mutable state access goes through actor-isolated ToolRegistry
+/// - Transport is used synchronously within the run loop
+/// - Server is created once and run from a single async context
 public final class MCPServer: @unchecked Sendable {
     public let registry: ToolRegistry
     public let transport: StdioTransport
@@ -15,15 +19,15 @@ public final class MCPServer: @unchecked Sendable {
         self.transport = StdioTransport()
     }
 
-    /// Register a tool with a handler
+    /// Register a tool with a handler (async due to actor isolation)
     public func registerTool(
         name: String,
         description: String,
         inputSchema: ToolDefinition.InputSchema = .empty,
         handler: @escaping ToolRegistry.ToolHandler
-    ) {
+    ) async {
         let tool = ToolDefinition(name: name, description: description, inputSchema: inputSchema)
-        registry.register(tool, handler: handler)
+        await registry.register(tool, handler: handler)
     }
 
     /// Run the server loop
@@ -43,11 +47,11 @@ public final class MCPServer: @unchecked Sendable {
             // Client acknowledged initialization - nothing to do
             return
         case "tools/list":
-            handleToolsList(request)
+            await handleToolsList(request)
         case "tools/call":
             await handleToolsCall(request)
         default:
-            if registry.hasMethod(request.method) {
+            if await registry.hasMethod(request.method) {
                 await handleDirectToolCall(request)
             } else if let id = request.id {
                 transport.writeError(id: id, code: -32601, message: "Method not found: \(request.method)")
@@ -60,9 +64,10 @@ public final class MCPServer: @unchecked Sendable {
         transport.writeSuccess(id: id, result: InitializeResult(name: serverName, version: serverVersion))
     }
 
-    private func handleToolsList(_ request: JSONRPCRequest) {
+    private func handleToolsList(_ request: JSONRPCRequest) async {
         guard let id = request.id else { return }
-        transport.writeSuccess(id: id, result: ToolsListResult(tools: registry.listTools()))
+        let tools = await registry.listTools()
+        transport.writeSuccess(id: id, result: ToolsListResult(tools: tools))
     }
 
     private func handleToolsCall(_ request: JSONRPCRequest) async {

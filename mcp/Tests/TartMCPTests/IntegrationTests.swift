@@ -7,9 +7,9 @@ final class IntegrationTests: XCTestCase {
 
     // MARK: - Tool Registration
 
-    func testAllToolsRegistered() {
-        let tartServer = TartMCPServer()
-        let tools = tartServer.server.registry.listTools()
+    func testAllToolsRegistered() async {
+        let tartServer = await TartMCPServer.create()
+        let tools = await tartServer.server.registry.listTools()
 
         // Verify expected tool count (22 as of this implementation)
         XCTAssertGreaterThanOrEqual(tools.count, 22, "Expected at least 22 tools registered")
@@ -52,18 +52,18 @@ final class IntegrationTests: XCTestCase {
         XCTAssertTrue(toolNames.contains("tart_cleanup"))
     }
 
-    func testToolDefinitionsHaveDescriptions() {
-        let tartServer = TartMCPServer()
-        let tools = tartServer.server.registry.listTools()
+    func testToolDefinitionsHaveDescriptions() async {
+        let tartServer = await TartMCPServer.create()
+        let tools = await tartServer.server.registry.listTools()
 
         for tool in tools {
             XCTAssertFalse(tool.description.isEmpty, "Tool \(tool.name) should have a description")
         }
     }
 
-    func testToolDefinitionsHaveValidInputSchemas() {
-        let tartServer = TartMCPServer()
-        let tools = tartServer.server.registry.listTools()
+    func testToolDefinitionsHaveValidInputSchemas() async {
+        let tartServer = await TartMCPServer.create()
+        let tools = await tartServer.server.registry.listTools()
 
         for tool in tools {
             XCTAssertEqual(tool.inputSchema.type, "object", "Tool \(tool.name) should have object input schema")
@@ -73,9 +73,9 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Ping Tool
 
     func testPingToolReturnsSuccess() async throws {
-        let tartServer = TartMCPServer()
+        let tartServer = await TartMCPServer.create()
 
-        let result = try await tartServer.server.registry.dispatch("ping", params: nil)
+        let result = try await tartServer.server.registry.dispatch("ping", params: nil as [String: AnyCodable]?)
 
         if case .success = result {
             // Success
@@ -87,9 +87,9 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Method Not Found
 
     func testUnknownMethodReturnsError() async throws {
-        let tartServer = TartMCPServer()
+        let tartServer = await TartMCPServer.create()
 
-        let result = try await tartServer.server.registry.dispatch("nonexistent_method", params: nil)
+        let result = try await tartServer.server.registry.dispatch("nonexistent_method", params: nil as [String: AnyCodable]?)
 
         if case .failure(let error) = result {
             XCTAssertEqual(error.code, "METHOD_NOT_FOUND")
@@ -101,10 +101,10 @@ final class IntegrationTests: XCTestCase {
     // MARK: - Parameter Validation
 
     func testCloneRequiresParameters() async throws {
-        let tartServer = TartMCPServer()
+        let tartServer = await TartMCPServer.create()
 
         // Missing both source and name
-        let result1 = try await tartServer.server.registry.dispatch("tart_clone", params: nil)
+        let result1 = try await tartServer.server.registry.dispatch("tart_clone", params: nil as [String: AnyCodable]?)
         if case .failure(let error) = result1 {
             XCTAssertEqual(error.code, "INVALID_PARAMETER")
         } else {
@@ -121,7 +121,7 @@ final class IntegrationTests: XCTestCase {
     }
 
     func testExecRequiresParameters() async throws {
-        let tartServer = TartMCPServer()
+        let tartServer = await TartMCPServer.create()
 
         // Missing command
         let result = try await tartServer.server.registry.dispatch("tart_exec", params: ["name": AnyCodable("test")])

@@ -7,7 +7,7 @@ final class ToolRegistryTests: XCTestCase {
         let registry = ToolRegistry()
 
         // Register a test tool
-        registry.register(
+        await registry.register(
             ToolDefinition(
                 name: "test_tool",
                 description: "A test tool",
@@ -23,7 +23,7 @@ final class ToolRegistryTests: XCTestCase {
             return .success(["greeting": "Hello, \(name)!"])
         }
 
-        let tools = registry.listTools()
+        let tools = await registry.listTools()
         XCTAssertEqual(tools.count, 1)
         XCTAssertEqual(tools[0].name, "test_tool")
     }
@@ -31,7 +31,7 @@ final class ToolRegistryTests: XCTestCase {
     func testDispatchTool() async throws {
         let registry = ToolRegistry()
 
-        registry.register(
+        await registry.register(
             ToolDefinition(
                 name: "echo",
                 description: "Echo back the message",
@@ -73,10 +73,10 @@ final class ToolRegistryTests: XCTestCase {
         }
     }
 
-    func testHasMethod() {
+    func testHasMethod() async {
         let registry = ToolRegistry()
 
-        registry.register(
+        await registry.register(
             ToolDefinition(
                 name: "exists",
                 description: "Test tool",
@@ -84,7 +84,10 @@ final class ToolRegistryTests: XCTestCase {
             )
         ) { _ in .success(true) }
 
-        XCTAssertTrue(registry.hasMethod("exists"))
-        XCTAssertFalse(registry.hasMethod("does_not_exist"))
+        let hasExists = await registry.hasMethod("exists")
+        let hasNotExists = await registry.hasMethod("does_not_exist")
+
+        XCTAssertTrue(hasExists)
+        XCTAssertFalse(hasNotExists)
     }
 }

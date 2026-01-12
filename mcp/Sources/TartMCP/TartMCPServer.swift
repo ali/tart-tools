@@ -10,20 +10,17 @@ struct TartMCPServer {
     let stateStore: StateStore
     let nameAllocator: NameAllocator
 
-    /// Initialize with optional custom state store directory (for testing)
-    init(stateDirectory: URL? = nil) {
-        self.server = MCPServer(name: "tart-mcp", version: "0.1.0")
-        self.processRunner = ProcessRunner()
-        self.sshKeyManager = SSHKeyManager()
-        self.stateStore = stateDirectory.map { StateStore(directory: $0) } ?? StateStore()
-        self.nameAllocator = NameAllocator(store: stateStore)
+    /// Create a new TartMCPServer (async factory method)
+    /// Registration is async due to actor-based ToolRegistry
+    static func create(stateDirectory: URL? = nil) async -> TartMCPServer {
+        let server = MCPServer(name: "tart-mcp", version: "0.1.0")
+        let processRunner = ProcessRunner()
+        let sshKeyManager = SSHKeyManager()
+        let stateStore = stateDirectory.map { StateStore(directory: $0) } ?? StateStore()
+        let nameAllocator = NameAllocator(store: stateStore)
 
-        registerAllTools()
-    }
-
-    private func registerAllTools() {
         // Register ping tool for testing
-        server.registerTool(
+        await server.registerTool(
             name: "ping",
             description: "Test connectivity to the MCP server",
             inputSchema: .empty
@@ -32,11 +29,19 @@ struct TartMCPServer {
         }
 
         // Register all Tart tools via extensions
-        server.registry.registerLifecycleTools(runner: processRunner)
-        server.registry.registerInfoTools(runner: processRunner)
-        server.registry.registerGuestAgentTools(runner: processRunner)
-        server.registry.registerSSHTools(runner: processRunner, keyManager: sshKeyManager)
-        server.registry.registerConvenienceTools(runner: processRunner, store: stateStore, nameAllocator: nameAllocator)
+        await server.registry.registerLifecycleTools(runner: processRunner)
+        await server.registry.registerInfoTools(runner: processRunner)
+        await server.registry.registerGuestAgentTools(runner: processRunner)
+        await server.registry.registerSSHTools(runner: processRunner, keyManager: sshKeyManager)
+        await server.registry.registerConvenienceTools(runner: processRunner, store: stateStore, nameAllocator: nameAllocator)
+
+        return TartMCPServer(
+            server: server,
+            processRunner: processRunner,
+            sshKeyManager: sshKeyManager,
+            stateStore: stateStore,
+            nameAllocator: nameAllocator
+        )
     }
 
     /// Run the server

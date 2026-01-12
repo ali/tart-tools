@@ -3,10 +3,10 @@ import XCTest
 
 final class ServerTests: XCTestCase {
 
-    func testToolRegistration() {
+    func testToolRegistration() async {
         let registry = ToolRegistry()
 
-        registry.register(
+        await registry.register(
             ToolDefinition(
                 name: "ping",
                 description: "Test connectivity",
@@ -16,15 +16,19 @@ final class ServerTests: XCTestCase {
             .success(["pong": true])
         }
 
-        XCTAssertTrue(registry.hasMethod("ping"))
-        XCTAssertFalse(registry.hasMethod("nonexistent"))
-        XCTAssertEqual(registry.listTools().count, 1)
+        let hasMethod = await registry.hasMethod("ping")
+        let hasNonexistent = await registry.hasMethod("nonexistent")
+        let toolCount = await registry.listTools().count
+
+        XCTAssertTrue(hasMethod)
+        XCTAssertFalse(hasNonexistent)
+        XCTAssertEqual(toolCount, 1)
     }
 
     func testToolDispatch() async throws {
         let registry = ToolRegistry()
 
-        registry.register(
+        await registry.register(
             ToolDefinition(
                 name: "echo",
                 description: "Echo message",
@@ -59,16 +63,17 @@ final class ServerTests: XCTestCase {
         }
     }
 
-    func testMCPServerCreation() {
+    func testMCPServerCreation() async {
         let server = MCPServer(name: "test-server", version: "1.0.0")
 
-        server.registerTool(
+        await server.registerTool(
             name: "ping",
             description: "Test connectivity"
         ) { _ in
             .success(["pong": true])
         }
 
-        XCTAssertTrue(server.registry.hasMethod("ping"))
+        let hasMethod = await server.registry.hasMethod("ping")
+        XCTAssertTrue(hasMethod)
     }
 }
