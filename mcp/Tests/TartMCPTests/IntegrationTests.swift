@@ -182,16 +182,13 @@ final class JSONRPCProtocolTests: XCTestCase {
             XCTFail("Expected string ID")
         }
 
-        // Null ID
+        // Null ID - decodes as nil (Optional.none) since id is now optional
         let json3 = """
         {"jsonrpc":"2.0","id":null,"method":"test"}
         """
         let request3 = try JSONDecoder().decode(JSONRPCRequest.self, from: json3.data(using: .utf8)!)
-        if case .null = request3.id {
-            // Success
-        } else {
-            XCTFail("Expected null ID")
-        }
+        // With optional id, null decodes as nil
+        XCTAssertNil(request3.id)
     }
 
     func testResponseEncoding() throws {

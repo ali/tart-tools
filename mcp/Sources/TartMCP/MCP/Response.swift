@@ -32,10 +32,10 @@ struct MCPError: Codable {
     }
 }
 
-/// JSON-RPC 2.0 request
+/// JSON-RPC 2.0 request (id is optional for notifications)
 struct JSONRPCRequest: Decodable {
     let jsonrpc: String
-    let id: RequestID
+    let id: RequestID?  // Optional for notifications
     let method: String
     let params: [String: AnyCodable]?
 

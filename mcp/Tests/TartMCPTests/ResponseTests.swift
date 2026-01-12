@@ -29,7 +29,7 @@ final class ResponseTests: XCTestCase {
         if case .int(let id) = request.id {
             XCTAssertEqual(id, 1)
         } else {
-            XCTFail("Expected int ID")
+            XCTFail("Expected int ID, got \(String(describing: request.id))")
         }
     }
 

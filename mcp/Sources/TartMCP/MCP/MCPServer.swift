@@ -73,27 +73,31 @@ final class MCPServer {
             // Check if it's a registered tool (direct call)
             if registry.hasMethod(request.method) {
                 await handleDirectToolCall(request)
-            } else {
-                transport.writeError(id: request.id, code: -32601, message: "Method not found: \(request.method)")
+            } else if let id = request.id {
+                transport.writeError(id: id, code: -32601, message: "Method not found: \(request.method)")
             }
+            // If no id (notification), silently ignore unknown methods
         }
     }
 
     /// Handle MCP initialize
     private func handleInitialize(_ request: JSONRPCRequest) {
-        transport.writeSuccess(id: request.id, result: InitializeResult())
+        guard let id = request.id else { return }  // Requests must have id
+        transport.writeSuccess(id: id, result: InitializeResult())
     }
 
     /// Handle tools/list
     private func handleToolsList(_ request: JSONRPCRequest) {
-        transport.writeSuccess(id: request.id, result: ToolsListResult(tools: registry.listTools()))
+        guard let id = request.id else { return }
+        transport.writeSuccess(id: id, result: ToolsListResult(tools: registry.listTools()))
     }
 
     /// Handle tools/call
     private func handleToolsCall(_ request: JSONRPCRequest) async {
+        guard let id = request.id else { return }
         guard let params = request.params,
               let name = params["name"]?.string() else {
-            transport.writeError(id: request.id, code: -32602, message: "Missing 'name' parameter")
+            transport.writeError(id: id, code: -32602, message: "Missing 'name' parameter")
             return
         }
 
@@ -102,19 +106,20 @@ final class MCPServer {
 
         do {
             let result = try await registry.dispatch(name, params: anyCodableParams)
-            transport.writeSuccess(id: request.id, result: result.response)
+            transport.writeSuccess(id: id, result: result.response)
         } catch {
-            transport.writeError(id: request.id, code: -32603, message: "Tool execution failed: \(error)")
+            transport.writeError(id: id, code: -32603, message: "Tool execution failed: \(error)")
         }
     }
 
     /// Handle direct tool call (method is the tool name)
     private func handleDirectToolCall(_ request: JSONRPCRequest) async {
+        guard let id = request.id else { return }
         do {
             let result = try await registry.dispatch(request.method, params: request.params)
-            transport.writeSuccess(id: request.id, result: result.response)
+            transport.writeSuccess(id: id, result: result.response)
         } catch {
-            transport.writeError(id: request.id, code: -32603, message: "Tool execution failed: \(error)")
+            transport.writeError(id: id, code: -32603, message: "Tool execution failed: \(error)")
         }
     }
 }
@@ -122,7 +127,7 @@ final class MCPServer {
 // MARK: - Protocol Response Types
 
 struct InitializeResult: Encodable {
-    let protocolVersion = "2024-11-05"
+    let protocolVersion = "2025-06-18"
     let serverInfo = ServerInfo()
     let capabilities = Capabilities()
 
@@ -132,7 +137,11 @@ struct InitializeResult: Encodable {
     }
 
     struct Capabilities: Encodable {
-        let tools: [String: String] = [:]
+        let tools = ToolsCapability()
+    }
+
+    struct ToolsCapability: Encodable {
+        let listChanged = false
     }
 }
 
